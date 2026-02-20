@@ -102,3 +102,93 @@ def test_cli_subprocess_dec_output() -> None:
         check=True,
     )
     assert result.stdout == "value=123\noverflow=0\nsaturated=0\n"
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("123", 123),
+        ("0", 0),
+        ("-123", -123),
+        ("+45", 45),
+        ("  17  ", 17),
+    ],
+)
+def test_parse_decimal_input_accepts_valid_signed_decimal(raw: str, expected: int) -> None:
+    from datasys.convert import parse_decimal_input
+
+    assert parse_decimal_input(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["", " ", "12.3", "abc", "0x10", "--7", "+-3"])
+def test_parse_decimal_input_rejects_invalid_values(raw: str) -> None:
+    from datasys.convert import parse_decimal_input
+
+    with pytest.raises(ValueError):
+        parse_decimal_input(raw)
+
+
+def test_cli_subprocess_bin_output() -> None:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(SRC_PATH) + (
+        os.pathsep + env["PYTHONPATH"] if "PYTHONPATH" in env else ""
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "datasys.cli", "123", "BIN"],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout == "value=00000000000000000000000001111011\noverflow=0\nsaturated=0\n"
+
+
+def test_cli_subprocess_hex_output() -> None:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(SRC_PATH) + (
+        os.pathsep + env["PYTHONPATH"] if "PYTHONPATH" in env else ""
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "datasys.cli", "123", "HEX"],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout == "value=0x0000007B\noverflow=0\nsaturated=0\n"
+
+
+def test_cli_subprocess_overflow_above_max() -> None:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(SRC_PATH) + (
+        os.pathsep + env["PYTHONPATH"] if "PYTHONPATH" in env else ""
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "datasys.cli", "2147483648", "DEC"],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout == "value=2147483647\noverflow=1\nsaturated=1\n"
+
+
+def test_cli_subprocess_invalid_format_exits_nonzero() -> None:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(SRC_PATH) + (
+        os.pathsep + env["PYTHONPATH"] if "PYTHONPATH" in env else ""
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "datasys.cli", "123", "BAD"],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "usage:" in result.stderr
+    assert "invalid choice" in result.stderr
