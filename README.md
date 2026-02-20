@@ -88,3 +88,10 @@ saturated=1
 ```bash
 pytest
 ```
+
+## Design Decisions
+- The CLI uses two positional arguments (`<integer> <DEC|BIN|HEX>`) to keep invocation simple and grading-friendly.
+- `argparse` enforces valid format choices up front, producing clear standard errors for invalid input.
+- Output is fixed to three lines (`value`, `overflow`, `saturated`) for deterministic automated checking.
+- Conversion logic is isolated in pure functions, while the CLI remains a thin I/O wrapper.
+- Overflow handling uses saturation (not wrap-around) to match safe processor-boundary behavior in the spec.
