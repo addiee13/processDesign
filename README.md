@@ -42,16 +42,12 @@ pip install pytest
 ```
 
 ## Run CLI
-Because source files are in `src/`, set `PYTHONPATH` to include it.
-
 ```bash
-export PYTHONPATH=src
 python -m datasys.cli <integer> <DEC|BIN|HEX>
 ```
 
 ## Example Runs
 ```bash
-export PYTHONPATH=src
 python -m datasys.cli 123 DEC
 ```
 
